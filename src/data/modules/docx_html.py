@@ -20,9 +20,6 @@ Dr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9*
 GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   <style>
-   h1, h2, h3, h4, h5, h6, h7, h8, h9 { color: #3770BC }
-   .post-title { color: #000000; font-size: 28pt; }
-   .bg { background-color: #F4C559; border-radius: 3px; }
   </style>
  </head>
  <body>
@@ -183,6 +180,51 @@ class DocxHTML(object):
             f.write(html)
 
     @staticmethod
+    def _blockquote_style(text: str) -> str:
+        txt = text.replace('- (', '-(').replace('”(', '-(').replace('” (', '-('
+            ).replace('  - (', '-(').replace('  -(', '-(').split('-(')
+
+        ref = ''
+        if len(txt) > 1:
+            ref = txt[-1]
+            text = ''.join(txt[:-1])
+
+        text = text.replace('>“', '>').replace('> “', '>').strip(
+            ).rstrip('”.').rstrip('”')
+        
+        if ref:
+            text += '</blockquote>'
+            ref = ref.replace('\n', '').replace('</blockquote>', '').strip()
+            ref = f'{ref.lstrip('-').lstrip('(').rstrip(')')}'
+
+        pd = '20px' if ref else '0px'
+        # ini = (
+        #     '<blockquote '
+        #     f'style="position:relative;padding:{pd} 20px 0px 20px;">'
+        #     '<span style="font-size:50px;opacity:25%;position:absolute;'
+        #     'top:0px;left:0px;">“</span>'
+        #     '<span style="position:absolute;left:5px;top:-5px;" '
+        #     f'class="quote-ref">{ref}</span>')
+        # end = (
+        #     '<span style="font-size:50px;opacity:25%;position:absolute;'
+        #     'right:0px;bottom:-40px;">”</span></blockquote>')
+
+        ini = (
+            '<blockquote '
+            f'style="position:relative;padding:0px 20px {pd} 20px;">'
+            '<span style="font-size:50px;opacity:25%;position:absolute;'
+            'top:-20px;left:0px;">“</span>')
+        end = (
+            '<span style="font-size:50px;opacity:25%;position:absolute;'
+            'right:0px;bottom:-35px;">”</span>'
+            '<span style="position:absolute;right:30px;bottom:0px;" '
+            f'class="quote-ref">{ref}</span></blockquote>')
+
+        text = text.replace('<blockquote>', ini).replace('</blockquote>', end)
+
+        return text
+
+    @staticmethod
     def _markdown_to_html(text: str) -> str:
         details = re.findall(r'<p>&gt;[^&]+&lt;</p>', text)
         if details:
@@ -224,6 +266,9 @@ class DocxHTML(object):
     def _set_body(self) -> str:
         body = ' <main>\n <article>\n\n'
         for line in self._parser.parse['document']:
+            # if line.type not in self._map:
+            #     continue
+
             tag_start = '  <' + self._map[line.type]
 
             if line.classes:
@@ -232,7 +277,7 @@ class DocxHTML(object):
             if line.properties:
                 for key, value in line.properties.items():
                     tag_start += f' {key}="{value}"'
-            
+
             if line.styles:
                 tag_start += ' style="'
                 for key, value in line.styles.items():
@@ -254,6 +299,9 @@ class DocxHTML(object):
             if line.type == 'Title' and not self._title:
                 self._title, tag = tag, ''
 
+            elif line.type == 'Quote':
+                tag = self._blockquote_style(tag)
+
             body += tag.replace(' "', '"')
 
         body += '\n </article>\n </main>\n <!-- Content end-->\n'
@@ -268,14 +316,14 @@ class DocxHTML(object):
             txt = run.text
 
             tag_start = ''
-            for t in run.tags:
-                tag_start += '<' + t['tag']
+            for tag in run.tags:
+                tag_start += '<' + tag['tag']
                 tag_start += ''.join(
-                    [f' {key}="{value}"' for key, value in t.items()
+                    [f' {key}="{value}"' for key, value in tag.items()
                     if key != 'tag'])
                 tag_start += '>'
 
-                if 'comment-button' in t.values():
+                if 'comment-button' in tag.values():
                     if run.text == 'book':
                         txt = self._icon_book
                     elif run.text == '+':
@@ -313,8 +361,8 @@ class DocxHTML(object):
                 pass
 
             tag_end = ''
-            for t in run.tags:
-                tag_end += f'</{t['tag']}>'
+            for tag in run.tags:
+                tag_end += f'</{tag['tag']}>'
 
             content += tag_end
 
@@ -348,7 +396,7 @@ class DocxHTML(object):
         tags_map = {f'Heading {x}': f'h{x}' for x in range(1, 10)}
         tags_map.update({
             'Quote': 'blockquote', 'Paragraph': 'p', 'Title': 'h1',
-            'Comment': 'div',
+            'Comment': 'div', 'List': 'li',
             })
         return tags_map
 

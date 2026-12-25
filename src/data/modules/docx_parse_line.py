@@ -87,10 +87,16 @@ class Line(object):
         return runs
 
     def _set_styles(self) -> dict:
+        # Most styles are handled in `index.html` via classes
+        # using the `self._set_classes()` method.
         styles = {}
         if '<w:jc w:val=' in self._xml:
             align = re.findall(r'<w:jc w:val=\"([^\"]*)\"',self._xml,re.DOTALL)
             if align: self._classes.append(f'text-{align[0]}')
+        
+        elif self._type == 'List':
+            styles['margin-left'] = '20px'
+
         return styles
 
     def _set_type(self) -> str:
@@ -102,7 +108,11 @@ class Line(object):
             for style in self._xml_styles:
                 if re.findall(fr'<w:style w:styleId=\"{id_[0]}\">', style):
                     type_ = re.findall(r'<w:name w:val=\"([^\"]+)\"/>', style)
-                    if type_: return type_[0]
+                    if type_:
+                        if 'List Paragraph' in type_[0]:
+                            return 'List'
+
+                        return type_[0]
 
         elif '<w:comment w:id=' in self._xml:
             return 'Comment'
