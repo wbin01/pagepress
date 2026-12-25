@@ -1,0 +1,12 @@
+<svg class="index-content-svg-icon" width="16" height="16" fill="currentColor" version="1.1" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+ <g fill="#000" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="1" cy="2" r="1" stroke-width="4.1434" style="paint-order:stroke markers fill"/>
+  <rect x="3" y="1" width="13" height="2" ry="1" stroke-width="2" style="paint-order:stroke markers fill"/>
+  <circle cx="4" cy="6" r="1" stroke-width="4.1434" style="paint-order:stroke markers fill"/>
+  <rect x="6" y="5" width="10" height="2" ry="1" stroke-width="2" style="paint-order:stroke markers fill"/>
+  <circle cx="1" cy="10" r="1" stroke-width="4.1434" style="paint-order:stroke markers fill"/>
+  <rect x="3" y="9" width="13" height="2" ry="1" stroke-width="2" style="paint-order:stroke markers fill"/>
+  <circle cx="4" cy="14" r="1" stroke-width="4.1434" style="paint-order:stroke markers fill"/>
+  <rect x="6" y="13" width="10" height="2" ry=".98689" stroke-width="2" style="paint-order:stroke markers fill"/>
+ </g>
+</svg>

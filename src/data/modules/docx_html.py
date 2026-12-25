@@ -69,6 +69,7 @@ class DocxHTML(object):
         self._icon_close = SvgIconToHTML('close').html
         self._icon_book = SvgIconToHTML('book').html
         self._icon_plus_ref = SvgIconToHTML('plus-ref').html
+        self._icon_index_content = SvgIconToHTML('index-content').html
 
         self._start = HTML_START
         self._end = HTML_END
@@ -76,6 +77,7 @@ class DocxHTML(object):
         self._cover_src = ''
         self._title = ''
         self._title_text = ''
+        self._content_table_index = []
         self._body = self._set_body()
         self._modals = self._set_modals()
         self._html = ''
@@ -263,8 +265,57 @@ class DocxHTML(object):
 
         return f'\n{text}\n'
 
+    def _mount_content_table_index(self) -> str:
+        content = '<ul>\n'
+        s = 'style="margin:0px;padding:0px;font-size:14pt;text-decoration:none;" '
+
+        for item in self._content_table_index:
+            h_num = item[0]
+            ns = s
+            for n in range(7):
+                if item[1].endswith(str(n)):
+                    ns = s.replace('margin:0px;', f'margin:0px 0px 0px {n*5}px;')
+                h_num = h_num.replace(
+                    f'<h{n}', f'<p {ns}><a href="#" {ns}').replace(
+                    f'</h{n}', '</a></p')
+
+            content += f'{h_num}\n'
+
+        content += '</ul>'
+
+        return f"""
+          <nav 
+          style="display:block;position:sticky;margin-left:auto;right:50px;
+          top:0px;z-index:10000;margin:0px;">
+            <button 
+            class="navbar-toggler" type="button" data-bs-toggle="offcanvas" 
+            data-bs-target="#contentTableIndex" 
+            aria-controls="contentTableIndex" aria-label="Toggle navigation">
+              {self._icon_index_content}
+            </button>
+
+            <div {s}
+            class="offcanvas offcanvas-end" tabindex="-1" 
+            id="contentTableIndex" aria-labelledby="offcanvasNavbarLabel">
+
+              <div class="offcanvas-header">
+                <button type="button" class="btn-close" 
+                data-bs-dismiss="offcanvas" aria-label="Close">
+                </button>
+              </div>
+
+              <div class="offcanvas-body" {s}>
+
+                {content}
+
+              </div>
+            </div>
+          </nav>
+        """
+
     def _set_body(self) -> str:
-        body = ' <main>\n <article>\n\n'
+        # body = ' <main>\n <article>\n\n'
+        body = ''
         for line in self._parser.parse['document']:
             # if line.type not in self._map:
             #     continue
@@ -302,9 +353,18 @@ class DocxHTML(object):
             elif line.type == 'Quote':
                 tag = self._blockquote_style(tag)
 
+            elif 'Heading' in line.type:
+                self._content_table_index.append((tag, line.type))
+
             body += tag.replace(' "', '"')
 
-        body += '\n </article>\n </main>\n <!-- Content end-->\n'
+
+        index = self._mount_content_table_index()
+        body = (
+            ' <main style="position:relative;display:flex;'
+            'flex-direction:column;align-items:flex-end;">\n ' + 
+            index + '<article>\n\n' + body + 
+            '\n </article>\n </main>\n <!-- Content end-->\n')
 
         return body
 
