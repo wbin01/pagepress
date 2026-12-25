@@ -77,6 +77,7 @@ class DocxHTML(object):
         self._cover_src = ''
         self._title = ''
         self._title_text = ''
+        self._content_table_id = 0
         self._content_table_index = []
         self._body = self._set_body()
         self._modals = self._set_modals()
@@ -266,7 +267,7 @@ class DocxHTML(object):
         return f'\n{text}\n'
 
     def _mount_content_table_index(self) -> str:
-        content = '<ul>\n'
+        content = ''
         s = 'style="margin:0px;padding:0px;font-size:14pt;text-decoration:none;" '
 
         for item in self._content_table_index:
@@ -276,20 +277,18 @@ class DocxHTML(object):
                 if item[1].endswith(str(n)):
                     ns = s.replace('margin:0px;', f'margin:0px 0px 0px {n*5}px;')
                 h_num = h_num.replace(
-                    f'<h{n}', f'<p {ns}><a href="#" {ns}').replace(
+                    f'<h{n}', f'<p {ns}><a href="#{item[2]}" {ns}').replace(
                     f'</h{n}', '</a></p')
 
             content += f'{h_num}\n'
 
-        content += '</ul>'
-
         return f"""
           <nav 
-          style="display:block;position:sticky;margin-left:auto;right:50px;
-          top:0px;z-index:10000;margin:0px;">
+          style="display:block;position:sticky;margin:0px;margin-left:auto;
+          top:20px;right:0px;z-index:10000;">
             <button 
-            class="navbar-toggler" type="button" data-bs-toggle="offcanvas" 
-            data-bs-target="#contentTableIndex" 
+            class="btn bg-body border shadow-sm" type="button" 
+            data-bs-toggle="offcanvas" data-bs-target="#contentTableIndex" 
             aria-controls="contentTableIndex" aria-label="Toggle navigation">
               {self._icon_index_content}
             </button>
@@ -354,17 +353,25 @@ class DocxHTML(object):
                 tag = self._blockquote_style(tag)
 
             elif 'Heading' in line.type:
-                self._content_table_index.append((tag, line.type))
+                self._content_table_id += 1
+                id_ = f'heading{self._content_table_id}'
+
+                for num in range(7):
+                    if f'<h{num}' in tag:
+                        tag_clean = tag
+                        tag = tag.replace(f'<h{num}', f'<h{num} id="{id_}"')
+                        break
+
+                self._content_table_index.append((tag_clean, line.type, id_))
 
             body += tag.replace(' "', '"')
-
 
         index = self._mount_content_table_index()
         body = (
             ' <main style="position:relative;display:flex;'
             'flex-direction:column;align-items:flex-end;">\n ' + 
-            index + '<article>\n\n' + body + 
-            '\n </article>\n </main>\n <!-- Content end-->\n')
+            index + '<article style="align-self:stretch;">\n\n' + 
+            body + '\n </article>\n </main>\n <!-- Content end-->\n')
 
         return body
 
